@@ -63,7 +63,8 @@
         "title": "Polling Configuration",
         "data": {
           "scan_interval_not_charging": "Polling interval when NOT charging (seconds)",
-          "scan_interval_charging": "Polling interval when CHARGING (seconds)"
+          "scan_interval_charging": "Polling interval when CHARGING (seconds)",
+          "keep_connected": "Keep connection open (beeps once per wake-up; blocks phone apps)"
         }
       },
       "reauth_button": {

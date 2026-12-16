@@ -27,6 +27,7 @@ from .const import (
     CONF_TOKEN,
     DOMAIN,
     SCOOTER_LIST,
+    CONF_KEEP_CONNECTED,
     CONF_SCAN_INTERVAL_CHARGING,
     CONF_SCAN_INTERVAL_NOT_CHARGING,
     DEFAULT_SCAN_INTERVAL_CHARGING,
@@ -249,6 +250,10 @@ class OptionsFlowHandler(OptionsFlow):
                 CONF_SCAN_INTERVAL_CHARGING,
                 default=self._config_entry.options.get(CONF_SCAN_INTERVAL_CHARGING, DEFAULT_SCAN_INTERVAL_CHARGING),
             ): vol.All(vol.Coerce(int), vol.Range(min=10, max=3600)),
+            vol.Required(
+                CONF_KEEP_CONNECTED,
+                default=self._config_entry.options.get(CONF_KEEP_CONNECTED, False),
+            ): bool,
         })
 
         return self.async_show_form(step_id="polling", data_schema=schema)

@@ -68,6 +68,12 @@ class ScooterSession:
             await transport.disconnect()
 
     @property
+    def is_connected(self) -> bool:
+        return self._transport is not None and bool(
+            getattr(self._transport.client, "is_connected", False)
+        )
+
+    @property
     def encrypted(self) -> bool:
         return self._transport is None or self._transport.encrypted
 

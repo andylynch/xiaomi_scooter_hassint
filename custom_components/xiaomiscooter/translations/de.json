@@ -63,7 +63,8 @@
         "title": "Aktualisierungsintervall (Polling)",
         "data": {
           "scan_interval_not_charging": "Intervall beim Fahren / auf Batterie (Sekunden)",
-          "scan_interval_charging": "Intervall beim LÄDEN (Sekunden)"
+          "scan_interval_charging": "Intervall beim LÄDEN (Sekunden)",
+          "keep_connected": "Keep connection open (beeps once per wake-up; blocks phone apps)"
         }
       },
       "reauth_button": {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Callable
 
@@ -33,7 +34,11 @@ class ScooterBluetoothDeviceData:
         ble_device: BLEDevice | None = None,
         token: str | bytes | None = None,
         token_provider: Callable[[], str | bytes | None] | None = None,
+        keep_connected: bool = False,
     ):
+        self._keep_connected = keep_connected
+        self._session: ScooterSession | None = None
+        self._lock = asyncio.Lock()
         self._is_metric = is_metric
         self._ble_device = ble_device
         self._token: bytes | None = self._normalize_token(token)
@@ -180,13 +185,37 @@ class ScooterBluetoothDeviceData:
             _LOGGER.debug("Error while checking device: %r", err)
             return False
 
-    async def update_device(self, ble_device: BLEDevice) -> ScooterDevice:
+    async def _open_session(self, ble_device: BLEDevice) -> ScooterSession:
+        """Return the held session if it is still up, otherwise a new logged in one."""
+        if self._session is not None:
+            if self._session.is_connected:
+                return self._session
+            await self.close()
+        session = ScooterSession(ble_device)
         try:
-            device = ScooterDevice()
-            device.mac_address = ble_device.address
-            async with ScooterSession(ble_device) as session:
-                mc = await session.login(self._resolve_token())
-                self.miClient = mc
+            self.miClient = await session.login(self._resolve_token())
+        except BaseException:
+            await session.disconnect()
+            raise
+        self._session = session
+        return session
+
+    async def close(self) -> None:
+        session, self._session = self._session, None
+        if session is not None:
+            try:
+                await session.disconnect()
+            except Exception as err:
+                _LOGGER.debug("Error while disconnecting: %r", err)
+
+    async def update_device(self, ble_device: BLEDevice) -> ScooterDevice:
+        async with self._lock:
+            ok = False
+            try:
+                device = ScooterDevice()
+                device.mac_address = ble_device.address
+                session = await self._open_session(ble_device)
+                mc = self.miClient
                 device = await self._get_initial_sensor_data(mc, device)
                 device = await self._get_sensor_data_chunked(mc, device)
 
@@ -195,11 +224,14 @@ class ScooterBluetoothDeviceData:
 
                 # ULOŽENÍ A VYSTAVENÍ TOKENU DO SENZORŮ HA
                 device.sensors["mitoken"] = self.token_hex() or "N/A"
-                
-        except Exception as err:
-            _LOGGER.debug("Error updating device data: %r", err)
-            raise Exception(f"Device data update failed: {err!r}") from err
-        return device
+                ok = True
+            except Exception as err:
+                _LOGGER.debug("Error updating device data: %r", err)
+                raise Exception(f"Device data update failed: {err!r}") from err
+            finally:
+                if not (ok and self._keep_connected):
+                    await self.close()
+            return device
 
     async def update_data(self) -> ScooterDevice:
         if self._ble_device is None:

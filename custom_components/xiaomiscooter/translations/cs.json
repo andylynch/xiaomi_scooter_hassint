@@ -63,7 +63,8 @@
         "title": "Nastavení intervalu načítání",
         "data": {
           "scan_interval_not_charging": "Interval při jízdě / na baterii (vteřiny)",
-          "scan_interval_charging": "Interval během NABÍJENÍ (vteřiny)"
+          "scan_interval_charging": "Interval během NABÍJENÍ (vteřiny)",
+          "keep_connected": "Keep connection open (beeps once per wake-up; blocks phone apps)"
         }
       },
       "reauth_button": {

@@ -6,6 +6,7 @@ AUTH_METHOD_BUTTON = "button"
 AUTH_METHOD_TOKEN = "token"
 SCOOTER_LIST = ["MiScooter", "MIScooter", "Scooter", "Ninebot"]
 
+CONF_KEEP_CONNECTED = "keep_connected"
 CONF_SCAN_INTERVAL_CHARGING = "scan_interval_charging"
 CONF_SCAN_INTERVAL_NOT_CHARGING = "scan_interval_not_charging"
 DEFAULT_SCAN_INTERVAL_CHARGING = 60

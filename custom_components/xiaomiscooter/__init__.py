@@ -7,7 +7,7 @@ from .xiaomi_scooter_ble import ScooterBluetoothDeviceData
 
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -15,6 +15,7 @@ from homeassistant.util.unit_system import METRIC_SYSTEM
 
 from .const import (
     CONF_TOKEN,
+    CONF_KEEP_CONNECTED,
     CONF_SCAN_INTERVAL_CHARGING,
     CONF_SCAN_INTERVAL_NOT_CHARGING,
     DEFAULT_SCAN_INTERVAL_CHARGING,
@@ -45,7 +46,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not ble_device:
         raise ConfigEntryNotReady(f"Could not find Xiaomi Scooter device with address: {address}")
 
-    scooter = ScooterBluetoothDeviceData(is_metric, ble_device=ble_device, token=token)
+    scooter = ScooterBluetoothDeviceData(
+        is_metric,
+        ble_device=ble_device,
+        token=token,
+        keep_connected=entry.options.get(CONF_KEEP_CONNECTED, False),
+    )
+
+    async def _async_close(_event=None):
+        await scooter.close()
+
+    # Runs on unload and on a failed setup, as well as on shutdown
+    entry.async_on_unload(_async_close)
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_close)
+    )
 
     async def _async_update_method():
         try:
