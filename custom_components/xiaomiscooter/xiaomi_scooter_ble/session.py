@@ -67,6 +67,10 @@ class ScooterSession:
         if transport is not None:
             await transport.disconnect()
 
+    @property
+    def encrypted(self) -> bool:
+        return self._transport is None or self._transport.encrypted
+
     async def register(self) -> bytes:
         mi_client = await self.connect()
         try:
@@ -85,8 +89,13 @@ class ScooterSession:
             
         return token
 
-    async def login(self, token: bytes) -> MiClient:
+    async def login(self, token: bytes | None) -> MiClient:
         mi_client = await self.connect()
+        if not self.encrypted:
+            mi_client.start_plain()
+            return mi_client
+        if token is None:
+            raise ValueError("Authentication token is not configured")
         mi_client.token = token
         await mi_client.login()
-        return mi_client
+        return mi_client

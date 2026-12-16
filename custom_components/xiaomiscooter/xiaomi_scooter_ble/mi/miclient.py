@@ -193,6 +193,41 @@ class MiClient(object):
         if self.get_state() != MiClient.State.COMM:
             raise TimeoutError("Login handshake timeout")
 
+    def start_plain(self):
+        self.keys = {}
+        self.seq = ((MiClient.State.COMM, None),)
+        self.seq_idx = 0
+
+    async def comm_plain(self, cmd):
+        """Send an unencrypted 55AA request and return the register data."""
+        check = (~sum(cmd[2:]) & 0xFFFF).to_bytes(2, "little")
+        self.received_data = b''
+        await self.ble.write_chunked(UUIDS.TX, cmd + check)
+        for _ in range(30):
+            data = self._find_reply(self.received_data, cmd[5])
+            if data is not None:
+                return data
+            await self.ble.wait_notify(secs=0.1)
+        _LOGGER.debug("No reply to %s, received %s", cmd.hex(), self.received_data.hex())
+        return None
+
+    @staticmethod
+    def _find_reply(buf, register):
+        # Frame: 55 AA len addr cmd reg data.. ck ck, total len + 6
+        start = buf.find(b"\x55\xaa")
+        while start >= 0 and len(buf) - start >= 3:
+            frame = buf[start:start + buf[start + 2] + 6]
+            if (
+                len(frame) == buf[start + 2] + 6
+                and len(frame) >= 8
+                and frame[4] == 0x01
+                and frame[5] == register
+                and (~sum(frame[2:-2]) & 0xFFFF).to_bytes(2, "little") == frame[-2:]
+            ):
+                return frame[6:-2]
+            start = buf.find(b"\x55\xaa", start + 1)
+        return None
+
     async def comm(self, cmd):
         if self.get_state() != MiClient.State.COMM:
             raise Exception("Not in COMM state. Retry maybe.")
@@ -202,23 +237,8 @@ class MiClient(object):
 
         self.received_data = b''
         
-        # Logika pro nešifrované dotazy
         if not self.keys:
-            await self.ble.write_chunked(UUIDS.TX, cmd)
-            for _ in range(15):
-                if len(self.received_data) >= 3:
-                    break
-                await self.ble.wait_notify(secs=0.1)
-            
-            if len(self.received_data) >= 3:
-                # Očekávaná délka M365 unencrypted paketu: hlavička(2) + size(1) + payload(size) + crc(2) = size + 5
-                expected_size = self.received_data[2] + 5
-                for _ in range(30):
-                    if len(self.received_data) >= expected_size:
-                        break
-                    await self.ble.wait_notify(secs=0.1)
-                    
-            return self.received_data if self.received_data else None
+            return await self.comm_plain(cmd)
 
         # Logika pro šifrované dotazy (MiAuth)
         res = MiCrypto.encrypt_uart(self.keys['app_key'], self.keys['app_iv'], cmd, it=self.uart_it)

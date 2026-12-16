@@ -12,6 +12,7 @@ class BleakTransport(BLEBase):
     def __init__(self, client: BleakClient):
         self.client = client
         self.handler = None
+        self.encrypted = True
         self.channels = {
             UUIDS.AVDTP: None,
             UUIDS.UPNP: None,
@@ -79,6 +80,17 @@ class BleakTransport(BLEBase):
                     elif char.uuid == UUIDS.RX:
                         self.channels[UUIDS.RX] = char
 
+        # Old BLE firmware: plain Nordic UART only, no Xiaomi (fe95) login
+        if (
+            self.channels[UUIDS.TX] is not None
+            and self.channels[UUIDS.RX] is not None
+            and self.channels[UUIDS.AVDTP] is None
+            and self.channels[UUIDS.UPNP] is None
+        ):
+            self.encrypted = False
+            await self.enable_notify(self.channels[UUIDS.RX])
+            return True
+
         if not any(value is None for value in self.channels.values()):
             await self.enable_notify(self.channels[UUIDS.AVDTP])
             await self.enable_notify(self.channels[UUIDS.UPNP])
@@ -107,4 +119,4 @@ class BleakTransport(BLEBase):
         await asyncio.sleep(secs)
 
 Bleak = BleakTransport
-__all__ = ["BleakTransport", "Bleak"]
+__all__ = ["BleakTransport", "Bleak"]

@@ -159,6 +159,14 @@ class ScooterBluetoothDeviceData:
             _LOGGER.error("Error logging to MiClient: %r", err)
             return False
 
+    async def is_unencrypted(self, ble_device: BLEDevice) -> bool:
+        try:
+            async with ScooterSession(ble_device) as session:
+                return not session.encrypted
+        except Exception as err:
+            _LOGGER.debug("Error while probing device: %r", err)
+            return False
+
     async def initialize_device(self, ble_device: BLEDevice) -> ScooterDevice:
         return await self.update_device(ble_device)
 
@@ -176,11 +184,14 @@ class ScooterBluetoothDeviceData:
             device = ScooterDevice()
             device.mac_address = ble_device.address
             async with ScooterSession(ble_device) as session:
-                mc = await session.login(self._require_token())
+                mc = await session.login(self._resolve_token())
                 self.miClient = mc
                 device = await self._get_initial_sensor_data(mc, device)
                 device = await self._get_sensor_data_chunked(mc, device)
-                
+
+                if not session.encrypted and not device.sensors:
+                    raise RuntimeError("Scooter did not answer any read request")
+
                 # ULOŽENÍ A VYSTAVENÍ TOKENU DO SENZORŮ HA
                 device.sensors["mitoken"] = self.token_hex() or "N/A"
                 
@@ -205,4 +216,4 @@ __all__ = [
     "ScooterClient",
     "ScooterDevice",
     "ScooterSession",
-]
+]

@@ -173,7 +173,15 @@ class ScooterConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_auth_confirm()
             if method == AUTH_METHOD_TOKEN:
                 return await self.async_step_auth_token()
-            
+
+        else:
+            info = self._discovered_device.discovery_info
+            ble_device = bluetooth.async_ble_device_from_address(self.hass, info.address, connectable=True)
+            if ble_device and await ScooterBluetoothDeviceData(True).is_unencrypted(ble_device):
+                return self.async_create_entry(
+                    title=self._discovered_device.name, data={}
+                )
+
         return self.async_show_form(
             step_id="auth_method",
             data_schema=vol.Schema(
