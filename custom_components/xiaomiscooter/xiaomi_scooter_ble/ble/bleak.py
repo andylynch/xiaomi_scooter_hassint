@@ -80,12 +80,16 @@ class BleakTransport(BLEBase):
                     elif char.uuid == UUIDS.RX:
                         self.channels[UUIDS.RX] = char
 
-        # Old BLE firmware: plain Nordic UART only, no Xiaomi (fe95) login
+        # Old BLE firmware has Nordic UART but lacks one or both fe95 login
+        # characteristics, so it can only be read unencrypted
+        _LOGGER.warning(
+            "Scooter characteristics: %s",
+            [str(c.uuid) for svc in services for c in svc.characteristics],
+        )
         if (
             self.channels[UUIDS.TX] is not None
             and self.channels[UUIDS.RX] is not None
-            and self.channels[UUIDS.AVDTP] is None
-            and self.channels[UUIDS.UPNP] is None
+            and (self.channels[UUIDS.AVDTP] is None or self.channels[UUIDS.UPNP] is None)
         ):
             self.encrypted = False
             await self.enable_notify(self.channels[UUIDS.RX])
