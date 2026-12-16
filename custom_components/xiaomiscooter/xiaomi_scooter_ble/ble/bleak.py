@@ -82,7 +82,7 @@ class BleakTransport(BLEBase):
 
         # Old BLE firmware has Nordic UART but lacks one or both fe95 login
         # characteristics, so it can only be read unencrypted
-        _LOGGER.warning(
+        _LOGGER.debug(
             "Scooter characteristics: %s",
             [str(c.uuid) for svc in services for c in svc.characteristics],
         )

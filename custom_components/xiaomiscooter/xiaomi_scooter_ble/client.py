@@ -197,7 +197,7 @@ class ScooterBluetoothDeviceData:
                 device.sensors["mitoken"] = self.token_hex() or "N/A"
                 
         except Exception as err:
-            _LOGGER.error("Error updating device data: %r", err)
+            _LOGGER.debug("Error updating device data: %r", err)
             raise Exception(f"Device data update failed: {err!r}") from err
         return device
 

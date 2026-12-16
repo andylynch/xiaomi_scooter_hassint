@@ -28,6 +28,8 @@ PLATFORMS: list[Platform] = [
 ]
 
 _LOGGER = logging.getLogger(__name__)
+_QUIET_LOGGER = logging.getLogger(f"{__name__}.coordinator")
+_QUIET_LOGGER.setLevel(logging.CRITICAL)
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Xiaomi Scooter BLE device from a config entry."""
@@ -73,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     coordinator = DataUpdateCoordinator(
         hass,
-        _LOGGER,
+        _QUIET_LOGGER,
         name=DOMAIN,
         update_method=_async_update_method,
         update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL_NOT_CHARGING),
@@ -87,7 +89,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     def _on_bluetooth_advertisement(service_info, change):
         """Vyvolá okamžitou aktualizaci, pokud koloběžka byla nedostupná a právě se objevila."""
         if not coordinator.last_update_success:
-            _LOGGER.info("Scooter %s is back in range! Triggering immediate update.", address)
+            _LOGGER.debug("Scooter %s is back in range! Triggering immediate update.", address)
             hass.async_create_task(coordinator.async_request_refresh())
 
     entry.async_on_unload(
