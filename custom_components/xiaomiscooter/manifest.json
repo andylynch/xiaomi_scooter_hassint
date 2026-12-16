@@ -27,5 +27,5 @@
   "iot_class": "local_polling",
   "loggers": ["xiaomi_scooter_ble"],
   "requirements": [],
-  "version": "0.1.6"
+  "version": "0.1.7"
 }

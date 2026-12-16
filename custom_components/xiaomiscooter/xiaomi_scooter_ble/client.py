@@ -26,6 +26,9 @@ BLEDevice = Any
 
 _LOGGER = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
+# A Bluetooth call can hang for ever, which would stall Home Assistant setup
+UPDATE_TIMEOUT = 60
+DISCONNECT_TIMEOUT = 10
 
 class ScooterBluetoothDeviceData:
     def __init__(
@@ -195,7 +198,8 @@ class ScooterBluetoothDeviceData:
         try:
             self.miClient = await session.login(self._resolve_token())
         except BaseException:
-            await session.disconnect()
+            async with asyncio.timeout(DISCONNECT_TIMEOUT):
+                await session.disconnect()
             raise
         self._session = session
         return session
@@ -204,7 +208,8 @@ class ScooterBluetoothDeviceData:
         session, self._session = self._session, None
         if session is not None:
             try:
-                await session.disconnect()
+                async with asyncio.timeout(DISCONNECT_TIMEOUT):
+                    await session.disconnect()
             except Exception as err:
                 _LOGGER.debug("Error while disconnecting: %r", err)
 
@@ -214,13 +219,14 @@ class ScooterBluetoothDeviceData:
             try:
                 device = ScooterDevice()
                 device.mac_address = ble_device.address
-                session = await self._open_session(ble_device)
-                mc = self.miClient
-                device = await self._get_initial_sensor_data(mc, device)
-                device = await self._get_sensor_data_chunked(mc, device)
+                async with asyncio.timeout(UPDATE_TIMEOUT):
+                    session = await self._open_session(ble_device)
+                    mc = self.miClient
+                    device = await self._get_initial_sensor_data(mc, device)
+                    device = await self._get_sensor_data_chunked(mc, device)
 
-                if not session.encrypted and not device.sensors:
-                    raise RuntimeError("Scooter did not answer any read request")
+                    if not session.encrypted and not device.sensors:
+                        raise RuntimeError("Scooter did not answer any read request")
 
                 # ULOŽENÍ A VYSTAVENÍ TOKENU DO SENZORŮ HA
                 device.sensors["mitoken"] = self.token_hex() or "N/A"
