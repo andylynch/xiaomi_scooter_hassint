@@ -1,0 +1,89 @@
+# Home Assistant package: helpers and automations used by the dashboard
+input_number:
+  scooter_last_battery:
+    name: Scooter last battery
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: '%'
+    mode: box
+  scooter_last_range:
+    name: Scooter last range
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: km
+    mode: box
+input_datetime:
+  scooter_last_seen:
+    name: Scooter last seen
+    has_date: true
+    has_time: true
+automation:
+- id: scooter_remember_last_reading
+  alias: 'Scooter: remember last reading'
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id:
+    - sensor.myscooter_battery_level
+    - sensor.myscooter_remaining_mileage
+  - trigger: time_pattern
+    minutes: /5
+  conditions:
+  - condition: template
+    value_template: '{{ has_value(''sensor.myscooter_battery_level'') and has_value(''sensor.myscooter_remaining_mileage'') }}'
+  actions:
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.scooter_last_battery
+    data:
+      value: '{{ states(''sensor.myscooter_battery_level'') | float }}'
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.scooter_last_range
+    data:
+      value: '{{ states(''sensor.myscooter_remaining_mileage'') | float | round(1) }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.scooter_last_seen
+    data:
+      timestamp: '{{ now().timestamp() }}'
+- id: scooter_stop_charging_at_90
+  alias: 'Scooter charging: stop at 90% and notify'
+  mode: queued
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.myscooter_battery_level
+    above: 89
+    id: full
+  - trigger: numeric_state
+    entity_id: sensor.myscooter_battery_level
+    below: 80
+    id: low
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: full
+      - condition: state
+        entity_id: sensor.myscooter_charging_status
+        state: Charging
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.scooter_charger
+      - action: notify.mobile_app_your_phone
+        data:
+          title: Scooter nearly charged
+          message: Battery at {{ states('sensor.myscooter_battery_level') }}%. Charger switched off.
+    - conditions:
+      - condition: trigger
+        id: low
+      - condition: state
+        entity_id: switch.scooter_charger
+        state: 'off'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.scooter_charger

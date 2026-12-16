@@ -1,0 +1,167 @@
+# Paste into a new dashboard: Edit > Raw configuration editor
+views:
+- title: Scooter
+  path: scooter
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: My scooter
+      icon: mdi:scooter-electric
+    - type: markdown
+      content: |-
+        🛴 Off or away.
+        {% set seen = states('input_datetime.scooter_last_seen') | as_datetime %}{% if seen %}{% set seen = seen | as_local %}
+        **Last seen** {{ seen.strftime('%a %-d %b, %H:%M') }} ({{ relative_time(seen) }} ago)
+
+        🔋 **{{ states('input_number.scooter_last_battery') | float(0) | round(0) | int }}%** · {{ states('input_number.scooter_last_range') }} km left{% endif %}
+      grid_options: &id001
+        columns: full
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_battery_level
+        state: unavailable
+    - type: gauge
+      entity: sensor.myscooter_battery_level
+      name: Battery
+      min: 0
+      max: 100
+      needle: true
+      severity:
+        green: 50
+        yellow: 25
+        red: 0
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_battery_level
+        state_not: unavailable
+    - type: gauge
+      entity: sensor.myscooter_battery_health
+      name: Health
+      min: 0
+      max: 100
+      needle: false
+      severity:
+        green: 85
+        yellow: 70
+        red: 0
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_battery_health
+        state_not: unavailable
+    - type: tile
+      entity: sensor.myscooter_charging_status
+      name: Status
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_charging_status
+        state_not: unavailable
+    - type: tile
+      entity: sensor.myscooter_remaining_mileage
+      name: Range left
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_remaining_mileage
+        state_not: unavailable
+    - type: markdown
+      content: |-
+        {% set level = states('sensor.myscooter_battery_level') | float(0) %}
+        {% set amps = states('sensor.myscooter_battery_current') | float(0) | abs %}
+        {% set cap = states('sensor.myscooter_full_charge_capacity') | float(7800) %}
+        {% if level >= 90 %}⚡ At 90%.
+        {% elif amps > 0.1 %}{% set mins = ((90 - level) / 100 * cap / (amps * 1000) * 60) | round(0) | int %}⚡ About **{{ mins // 60 }}h {{ mins % 60 }}m** to 90% (around {{ (now() + timedelta(minutes=mins)).strftime('%H:%M') }})
+        {% else %}⚡ Estimating…{% endif %}
+      grid_options: *id001
+      visibility:
+      - condition: state
+        entity: sensor.myscooter_charging_status
+        state: Charging
+    - type: tile
+      entity: switch.scooter_charger
+      name: Charger plug
+    - type: tile
+      entity: sensor.scooter_charger_power
+      name: Charger power
+  - type: grid
+    cards:
+    - type: heading
+      heading: Mileage
+      icon: mdi:map-marker-distance
+    - type: statistic
+      entity: sensor.myscooter_total_mileage
+      name: This month
+      stat_type: change
+      period:
+        calendar:
+          period: month
+    - type: statistic
+      entity: sensor.myscooter_total_mileage
+      name: This year
+      stat_type: change
+      period:
+        calendar:
+          period: year
+    - type: statistics-graph
+      title: Km per day
+      entities:
+      - sensor.myscooter_total_mileage
+      stat_types:
+      - change
+      period: day
+      days_to_show: 30
+      grid_options: *id001
+      chart_type: bar
+    - type: statistics-graph
+      title: Odometer
+      entities:
+      - sensor.myscooter_total_mileage
+      stat_types:
+      - state
+      period: week
+      days_to_show: 365
+      grid_options: *id001
+  - type: grid
+    cards:
+    - type: heading
+      heading: Battery over time
+      icon: mdi:battery-heart-variant
+    - type: statistics-graph
+      title: Health
+      entities:
+      - sensor.myscooter_battery_health
+      stat_types:
+      - mean
+      period: week
+      days_to_show: 365
+      grid_options: *id001
+    - type: statistics-graph
+      title: Charge level
+      entities:
+      - sensor.myscooter_battery_level
+      stat_types:
+      - min
+      - max
+      period: day
+      days_to_show: 30
+      grid_options: *id001
+      chart_type: bar
+    - type: statistics-graph
+      title: Full charge capacity
+      entities:
+      - sensor.myscooter_full_charge_capacity
+      stat_types:
+      - mean
+      period: week
+      days_to_show: 365
+      grid_options: *id001
+    - type: statistics-graph
+      title: Charge cycles
+      entities:
+      - sensor.myscooter_full_charge_cycles
+      stat_types:
+      - state
+      period: week
+      days_to_show: 365
+      grid_options: *id001
