@@ -100,7 +100,8 @@ class ScooterBluetoothDeviceData:
                     parsed = decode_initial_scooter_data(resp)
                     device.raw_serial_num = parsed["raw_serial_num"]
                     device.decode_scooter_sn()
-                    device.version = parsed["version"]
+                    v = parsed["version"]  # 0x0143 means 1.4.3
+                    device.version = f"{v >> 8}.{(v >> 4) & 0xF}.{v & 0xF}"
                     break
                 except Exception as e:
                     _LOGGER.debug("Failed to decode initial scooter data: %r", e)
