@@ -16,7 +16,7 @@ views:
         {% set seen = states('input_datetime.scooter_last_seen') | as_datetime %}{% if seen %}{% set seen = seen | as_local %}
         **Last seen** {{ seen.strftime('%a %-d %b, %H:%M') }} ({{ relative_time(seen) }} ago)
 
-        🔋 **{{ states('input_number.scooter_last_battery') | float(0) | round(0) | int }}%** · {{ states('input_number.scooter_last_range') }} km left{% endif %}
+        🔋 **{{ states('input_number.scooter_last_battery') | float(0) | round(0) | int }}%**{% endif %}
       grid_options: &id001
         columns: full
       visibility:

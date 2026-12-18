@@ -7,13 +7,6 @@ input_number:
     step: 1
     unit_of_measurement: '%'
     mode: box
-  scooter_last_range:
-    name: Scooter last range
-    min: 0
-    max: 100
-    step: 0.1
-    unit_of_measurement: km
-    mode: box
 input_datetime:
   scooter_last_seen:
     name: Scooter last seen
@@ -27,9 +20,6 @@ automation:
   - trigger: state
     entity_id:
     - sensor.myscooter_battery_level
-    - sensor.myscooter_remaining_mileage
-  - trigger: time_pattern
-    minutes: /5
   conditions:
   - condition: template
     value_template: '{{ has_value(''sensor.myscooter_battery_level'') and has_value(''sensor.myscooter_remaining_mileage'') }}'
@@ -39,11 +29,6 @@ automation:
       entity_id: input_number.scooter_last_battery
     data:
       value: '{{ states(''sensor.myscooter_battery_level'') | float }}'
-  - action: input_number.set_value
-    target:
-      entity_id: input_number.scooter_last_range
-    data:
-      value: '{{ states(''sensor.myscooter_remaining_mileage'') | float | round(1) }}'
   - action: input_datetime.set_datetime
     target:
       entity_id: input_datetime.scooter_last_seen
