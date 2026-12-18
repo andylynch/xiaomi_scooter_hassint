@@ -13,10 +13,10 @@ views:
     - type: markdown
       content: |-
         🛴 Off or away.
-        {% set seen = states('input_datetime.scooter_last_seen') | as_datetime %}{% if seen %}{% set seen = seen | as_local %}
+        {% set seen = state_attr('sensor.scooter_last_battery','last_seen') | as_datetime | as_local %}
         **Last seen** {{ seen.strftime('%a %-d %b, %H:%M') }} ({{ relative_time(seen) }} ago)
 
-        🔋 **{{ states('input_number.scooter_last_battery') | float(0) | round(0) | int }}%**{% endif %}
+        🔋 **{{ states('sensor.scooter_last_battery') }}%**
       grid_options: &id001
         columns: full
       visibility:
